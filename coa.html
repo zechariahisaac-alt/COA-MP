@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Unit Analyzer - Interactive Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', 'Roboto', sans-serif;
+    background: linear-gradient(135deg, #de2798 0%, #36006d 100%);
+    color: #333;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+header {
+    text-align: center;
+    color: white;
+    margin-bottom: 40px;
+    animation: slideDown 0.6s ease;
+}
+
+header h1 {
+    font-size: 2.5em;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+header p {
+    font-size: 1.1em;
+    opacity: 0.95;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+@media (max-width: 1024px) {
+    .container {
+        grid-template-columns: 1fr;
+    }
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    animation: fadeIn 0.6s ease forwards;
+    opacity: 0;
+}
+.card:hover{
+    transform: scale(0.98);
+    transition: ease 0.4s;
+}
+
+.card:nth-child(1) { animation-delay: 0.1s; }
+.card:nth-child(2) { animation-delay: 0.2s; }
+.card:nth-child(3) { animation-delay: 0.3s; }
+.card:nth-child(4) { animation-delay: 0.4s; }
+
+@keyframes fadeIn {
+    to {
+        opacity: 1;
+    }
+}
+
+.card h2 {
+    color: #667eea;
+    margin-bottom: 15px;
+    font-size: 1.3em;
+    border-bottom: 2px solid #667eea;
+    padding-bottom: 10px;
+}
+
+.input-group {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+input, select {
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1em;
+    transition: all 0.3s ease;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+button {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 1em;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn-run {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.btn-run:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-clear {
+    background: #ff6b6b;
+    color: white;
+}
+
+.btn-clear:hover {
+    background: #ee5a52;
+    transform: translateY(-2px);
+}
+
+.pipeline {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    margin: 15px 0;
+    flex-wrap: wrap;
+}
+
+.stage {
+    flex: 1;
+    min-width: 80px;
+    padding: 15px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9em;
+    transition: all 0.3s ease;
+    border-left: 4px solid #ddd;
+}
+
+.stage.active {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-left-color: #667eea;
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.metric {
+    background: linear-gradient(135deg, #f5f7fa, #f0f1f5);
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.metric-label {
+    font-size: 0.9em;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+.metric-value {
+    font-size: 1.8em;
+    font-weight: 700;
+    color: #667eea;
+}
+
+.result-display {
+    background: linear-gradient(135deg, #ffd89b, #ffa502);
+    padding: 20px;
+    border-radius: 10px;
+    color: white;
+    font-weight: 600;
+    font-size: 1.2em;
+    text-align: center;
+    margin-top: 15px;
+}
+
+.comparison {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    padding: 20px;
+    border-radius: 10px;
+    color: white;
+    font-weight: 600;
+    font-size: 1.1em;
+    text-align: center;
+    margin-top: 15px;
+}
+
+.chart-container {
+    position: relative;
+    height: 400px;
+    margin-top: 20px;
+}
+
+.rom-display {
+    background: #f5f5f5;
+    border-left: 4px solid #667eea;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 12px;
+    font-family: 'Courier New', monospace;
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.rom-line {
+    padding: 8px;
+    background: white;
+    margin-bottom: 5px;
+    border-radius: 4px;
+    border-left: 3px solid #764ba2;
+}
+
+.rom-line.active {
+    background: #e8e8ff;
+    border-left-color: #667eea;
+    font-weight: 600;
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.tab-btn {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    font-size: 0.9em;
+}
+
+.tab-btn.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.info-card {
+    background: linear-gradient(135deg, #f5f7fa, #f0f1f5);
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+}
+
+.info-card h4 {
+    color: #667eea;
+    margin-bottom: 8px;
+    font-size: 0.95em;
+}
+
+.info-card p {
+    font-size: 0.9em;
+    color: #666;
+    line-height: 1.4;
+}
+
+.step-trace {
+    background: #f9f9f9;
+    border-left: 4px solid #667eea;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    font-size: 0.95em;
+}
+
+.step-trace.highlight {
+    background: #e8e8ff;
+}
+
+.comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.comparison-table th {
+    background: #667eea;
+    color: white;
+    padding: 12px;
+    text-align: left;
+}
+
+.comparison-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.comparison-table tr:nth-child(even) {
+    background: #f9f9f9;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85em;
+    font-weight: 600;
+}
+
+.badge-hw {
+    background: #c3fae8;
+    color: #0b5345;
+}
+
+.badge-mp {
+    background: #ffd8a8;
+    color: #5c2e00;
+}
+
+.speed-indicator {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85em;
+    font-weight: 600;
+    background: linear-gradient(135deg, #ffd89b, #ffa502);
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+    <header>
+        <h1>⚙️ Control Unit Performance Analyzer</h1>
+        <p>Interactive Simulation: Hardwired vs Microprogrammed Control</p>
+    </header>
+
+    <!-- INPUT SECTION -->
+    <div class="container">
+        <div class="card">
+            <h2>📝 Input Configuration</h2>
+            <div class="input-group">
+                <input type="number" id="num1" placeholder="Enter Operand 1" value="15">
+                <input type="number" id="num2" placeholder="Enter Operand 2" value="8">
+                <select id="instr">
+                    <option value="ADD">ADD - Addition</option>
+                    <option value="SUB">SUB - Subtraction</option>
+                    <option value="MUL">MUL - Multiplication</option>
+                    <option value="DIV">DIV - Division</option>
+                    <option value="AND">AND - Bitwise AND</option>
+                    <option value="OR">OR - Bitwise OR</option>
+                    <option value="XOR">XOR - Bitwise XOR</option>
+                </select>
+            </div>
+            <div class="button-group">
+                <button class="btn-run" onclick="runSimulation()">▶️ Run Simulation</button>
+                <button class="btn-clear" onclick="clearAll()">🔄 Reset</button>
+            </div>
+        </div>
+
+        <!-- RESULT SECTION -->
+        <div class="card">
+            <h2>🎯 Execution Result</h2>
+            <div id="result-section" style="text-align: center; padding: 20px;">
+                <p style="color: #999; font-size: 1.1em;">Run simulation to see results...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- HARDWIRED CONTROL UNIT -->
+    <div class="container">
+        <div class="card">
+            <h2>🔌 Hardwired Control Unit</h2>
+            <p style="color: #666; font-size: 0.95em; margin-bottom: 15px;">
+                Direct hardware implementation. Fast, fixed-function, no ROM.
+            </p>
+            <h3 style="color: #764ba2; font-size: 1.1em; margin-top: 15px;">Instruction Pipeline</h3>
+            <div class="pipeline" id="hw-pipeline"></div>
+            
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Clock Cycles</div>
+                    <div class="metric-value" id="hw-cycles">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Execution Time</div>
+                    <div class="metric-value" id="hw-time">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Throughput</div>
+                    <div class="metric-value" id="hw-throughput">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Power</div>
+                    <div class="metric-value" id="hw-power">-</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px; padding: 12px; background: #e8f4f8; border-radius: 8px; border-left: 4px solid #667eea;">
+                <p style="font-size: 0.95em; color: #333;">
+                    <strong>✓ Advantages:</strong> Fast execution, deterministic timing, low latency
+                </p>
+            </div>
+        </div>
+
+        <!-- MICROPROGRAMMED CONTROL UNIT -->
+        <div class="card">
+            <h2>💾 Microprogrammed Control Unit</h2>
+            <p style="color: #666; font-size: 0.95em; margin-bottom: 15px;">
+                Software-driven control via microcode ROM. Flexible, slower.
+            </p>
+            <h3 style="color: #764ba2; font-size: 1.1em; margin-top: 15px;">Instruction Pipeline</h3>
+            <div class="pipeline" id="mp-pipeline"></div>
+            
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Clock Cycles</div>
+                    <div class="metric-value" id="mp-cycles">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Execution Time</div>
+                    <div class="metric-value" id="mp-time">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Throughput</div>
+                    <div class="metric-value" id="mp-throughput">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Power</div>
+                    <div class="metric-value" id="mp-power">-</div>
+                </div>
+            </div>
+
+            <h3 style="color: #764ba2; font-size: 1.1em; margin-top: 15px;">🧠 Control Memory (ROM)</h3>
+            <div class="rom-display" id="rom-display"></div>
+
+            <div style="margin-top: 15px; padding: 12px; background: #fff3e0; border-radius: 8px; border-left: 4px solid #764ba2;">
+                <p style="font-size: 0.95em; color: #333;">
+                    <strong>✓ Advantages:</strong> Programmable, flexible, complex instructions, design simplicity
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPARISON SECTION -->
+    <div class="container">
+        <div class="card full-width">
+            <h2>📊 Performance Comparison</h2>
+            
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab(0, this)">📈 Speed Comparison</button>
+                <button class="tab-btn" onclick="switchTab(1, this)">⚡ Metrics Table</button>
+                <button class="tab-btn" onclick="switchTab(2, this)">📋 Detailed Analysis</button>
+                <button class="tab-btn" onclick="switchTab(3, this)">🔍 Trace Execution</button>
+            </div>
+
+            <!-- Tab 1: Graphs -->
+            <div class="tab-content active" id="tab-0">
+                <div class="chart-container">
+                    <canvas id="speedChart"></canvas>
+                </div>
+                <div class="chart-container" style="margin-top: 30px;">
+                    <canvas id="metricsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tab 2: Metrics -->
+            <div class="tab-content" id="tab-1">
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Hardwired Control</th>
+                            <th>Microprogrammed</th>
+                            <th>Difference</th>
+                        </tr>
+                    </thead>
+                    <tbody id="metrics-tbody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #999;">Run simulation to see data</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tab 3: Analysis -->
+            <div class="tab-content" id="tab-2">
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h4>⏱️ Clock Cycles</h4>
+                        <p><strong id="analysis-cycles">-</strong></p>
+                    </div>
+                    <div class="info-card">
+                        <h4>🚀 Speedup Factor</h4>
+                        <p><strong id="analysis-speedup">-</strong></p>
+                    </div>
+                    <div class="info-card">
+                        <h4>💡 Best For</h4>
+                        <p id="analysis-best">-</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>🎯 Recommendation</h4>
+                        <p id="analysis-rec">-</p>
+                    </div>
+                </div>
+                <div style="margin-top: 20px; padding: 20px; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea;">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">📚 Technical Details</h4>
+                    <ul style="color: #333; line-height: 1.8;">
+                        <li><strong>Hardwired:</strong> Uses combinatorial logic circuits. Each instruction is decoded directly in hardware. Very fast but inflexible.</li>
+                        <li><strong>Microprogrammed:</strong> Uses ROM containing microinstructions. Each machine instruction is broken into microinstructions. More flexible but slower.</li>
+                        <li><strong>Clock Frequency:</strong> Typically hardwired can run at higher frequencies (100-400 MHz), while microprogrammed is limited by ROM access (50-200 MHz).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tab 4: Trace -->
+            <div class="tab-content" id="tab-3">
+                <h4 style="color: #667eea; margin-bottom: 15px;">Hardwired Execution Trace</h4>
+                <div id="hw-trace" style="margin-bottom: 20px;"></div>
+                
+                <h4 style="color: #764ba2; margin-bottom: 15px; margin-top: 20px;">Microprogrammed Execution Trace</h4>
+                <div id="mp-trace"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============ STATE & CONSTANTS ============
+const CLOCK_SPEED_HW = 200; // MHz
+const CLOCK_SPEED_MP = 80;  // MHz
+const STAGES_HW = ["Fetch", "Decode", "Execute", "Write-Back"];
+const STAGES_MP = ["Fetch", "Decode", "ROM Lookup", "Execute", "Write-Back"];
+
+let currentData = null;
+let hwChart = null;
+let metricsChart = null;
+
+// ============ UTILITY FUNCTIONS ============
+function calculate(instr, a, b) {
+    switch (instr) {
+        case "ADD": return a + b;
+        case "SUB": return a - b;
+        case "MUL": return a * b;
+        case "DIV": return b === 0 ? "Error: Division by Zero" : (a / b).toFixed(2);
+        case "AND": return (a & b);
+        case "OR": return (a | b);
+        case "XOR": return (a ^ b);
+        default: return a + b;
+    }
+}
+
+function switchTab(index, element) {
+    // Hide all tabs
+    const tabs = document.querySelectorAll('.tab-content');
+    const buttons = document.querySelectorAll('.tab-btn');
+    
+    tabs.forEach(tab => tab.classList.remove('active'));
+    buttons.forEach(btn => btn.classList.remove('active'));
+    
+    // Show selected tab
+    document.getElementById(`tab-${index}`).classList.add('active');
+    element.classList.add('active');
+}
+
+function createPipeline(stages) {
+    return stages.map(stage => `<div class="stage">${stage}</div>`).join('');
+}
+
+function animatePipeline(elementId, delay = 300) {
+    const stages = document.querySelectorAll(`#${elementId} .stage`);
+    stages.forEach((stage, index) => {
+        setTimeout(() => {
+            stage.classList.add('active');
+        }, index * delay);
+    });
+}
+
+function clearPipeline() {
+    const stages = document.querySelectorAll('.stage');
+    stages.forEach(stage => stage.classList.remove('active'));
+}
+
+// ============ MICROCODE GENERATION ============
+function generateMicrocode(instr) {
+    const microcode = [
+        { addr: "0x00", instruction: "LOAD ADDRESS R1 (Operand 1)", desc: "Load first operand" },
+        { addr: "0x01", instruction: "LOAD ADDRESS R2 (Operand 2)", desc: "Load second operand" },
+        { addr: "0x02", instruction: `ALU_OP ${instr}`, desc: `Execute ${instr} operation` },
+        { addr: "0x03", instruction: "STORE RESULT (ACC)", desc: "Store result in accumulator" },
+        { addr: "0x04", instruction: "UPDATE_FLAGS", desc: "Update processor flags" }
+    ];
+    return microcode;
+}
+
+// ============ SIMULATION ============
+function runSimulation() {
+    const num1 = parseFloat(document.getElementById('num1').value);
+    const num2 = parseFloat(document.getElementById('num2').value);
+    const instr = document.getElementById('instr').value;
+
+    if (isNaN(num1) || isNaN(num2)) {
+        alert("❌ Please enter valid numbers!");
+        return;
+    }
+
+    // Calculate result
+    const result = calculate(instr, num1, num2);
+
+    // Store data for charts
+    currentData = {
+        num1, num2, instr, result,
+        hwCycles: 4,
+        mpCycles: 8,
+        hwTime: 4 / CLOCK_SPEED_HW * 1000,  // nsec
+        mpTime: 8 / CLOCK_SPEED_MP * 1000   // nsec
+    };
+
+    // Display result
+    displayResult(result);
+
+    // Update pipelines
+    updatePipelines();
+
+    // Update metrics
+    updateMetrics();
+
+    // Update ROM
+    updateROM(instr);
+
+    // Generate charts
+    generateCharts();
+
+    // Update comparison
+    updateComparison();
+
+    // Generate traces
+    generateTraces(instr, num1, num2);
+}
+
+function displayResult(result) {
+    const symbol = document.getElementById('instr').value;
+    const num1 = document.getElementById('num1').value;
+    const num2 = document.getElementById('num2').value;
+    
+    const html = `
+        <div class="result-display">
+            ✅ Result: ${num1} ${symbol} ${num2} = <strong style="font-size: 1.5em;">${result}</strong>
+        </div>
+    `;
+    document.getElementById('result-section').innerHTML = html;
+}
+
+function updatePipelines() {
+    const hwPipeline = document.getElementById('hw-pipeline');
+    const mpPipeline = document.getElementById('mp-pipeline');
+    
+    hwPipeline.innerHTML = createPipeline(STAGES_HW);
+    mpPipeline.innerHTML = createPipeline(STAGES_MP);
+
+    clearPipeline();
+    setTimeout(() => animatePipeline('hw-pipeline', 200), 100);
+    setTimeout(() => animatePipeline('mp-pipeline', 300), 100);
+}
+
+function updateMetrics() {
+    const data = currentData;
+
+    // Hardwired
+    document.getElementById('hw-cycles').textContent = data.hwCycles;
+    document.getElementById('hw-time').textContent = data.hwTime.toFixed(2) + ' ns';
+    document.getElementById('hw-throughput').textContent = (1 / (data.hwTime / 1e9)).toFixed(1) + ' M/s';
+    document.getElementById('hw-power').textContent = '45 mW';
+
+    // Microprogrammed
+    document.getElementById('mp-cycles').textContent = data.mpCycles;
+    document.getElementById('mp-time').textContent = data.mpTime.toFixed(2) + ' ns';
+    document.getElementById('mp-throughput').textContent = (1 / (data.mpTime / 1e9)).toFixed(1) + ' M/s';
+    document.getElementById('mp-power').textContent = '32 mW';
+}
+
+function updateROM(instr) {
+    const microcode = generateMicrocode(instr);
+    const romDiv = document.getElementById('rom-display');
+    
+    romDiv.innerHTML = microcode.map((line, idx) => `
+        <div class="rom-line ${idx <= 3 ? 'active' : ''}">
+            <span style="color: #667eea; font-weight: bold;">[${line.addr}]</span>
+            ${line.instruction}
+        </div>
+    `).join('');
+
+    animateROM();
+}
+
+function animateROM() {
+    const lines = document.querySelectorAll('.rom-line');
+    lines.forEach((line, idx) => {
+        setTimeout(() => {
+            line.style.opacity = '0.5';
+            line.style.transform = 'translateX(-5px)';
+            setTimeout(() => {
+                line.style.opacity = '1';
+                line.style.transform = 'translateX(0)';
+            }, 100);
+        }, idx * 150);
+    });
+}
+
+function generateCharts() {
+    const data = currentData;
+
+    // Speed Comparison Chart
+    const speedCtx = document.getElementById('speedChart').getContext('2d');
+    
+    if (hwChart) hwChart.destroy();
+    hwChart = new Chart(speedCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Hardwired\n(Direct Hardware)', 'Microprogrammed\n(ROM-Based)'],
+            datasets: [
+                {
+                    label: 'Clock Cycles',
+                    data: [data.hwCycles, data.mpCycles],
+                    backgroundColor: ['#667eea', '#ffa502'],
+                    borderColor: ['#667eea', '#ffa502'],
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                title: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 2 }
+                }
+            }
+        }
+    });
+
+    // Metrics Chart
+    const metricsCtx = document.getElementById('metricsChart').getContext('2d');
+    
+    if (metricsChart) metricsChart.destroy();
+    metricsChart = new Chart(metricsCtx, {
+        type: 'radar',
+        data: {
+            labels: ['Speed', 'Power Efficiency', 'Flexibility', 'Simplicity', 'Throughput'],
+            datasets: [
+                {
+                    label: 'Hardwired',
+                    data: [95, 70, 30, 60, 95],
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 2,
+                    fill: true
+                },
+                {
+                    label: 'Microprogrammed',
+                    data: [50, 90, 95, 85, 45],
+                    borderColor: '#ffa502',
+                    backgroundColor: 'rgba(255, 165, 2, 0.1)',
+                    borderWidth: 2,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            },
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+
+    // Update metrics table
+    const speedup = (data.mpTime / data.hwTime).toFixed(2);
+    document.getElementById('metrics-tbody').innerHTML = `
+        <tr>
+            <td><strong>Clock Cycles</strong></td>
+            <td><span class="badge badge-hw">${data.hwCycles}</span></td>
+            <td><span class="badge badge-mp">${data.mpCycles}</span></td>
+            <td><span class="speed-indicator">${data.mpCycles - data.hwCycles}x more</span></td>
+        </tr>
+        <tr>
+            <td><strong>Execution Time</strong></td>
+            <td><span class="badge badge-hw">${data.hwTime.toFixed(2)} ns</span></td>
+            <td><span class="badge badge-mp">${data.mpTime.toFixed(2)} ns</span></td>
+            <td><span class="speed-indicator">${speedup}x slower</span></td>
+        </tr>
+        <tr>
+            <td><strong>Throughput</strong></td>
+            <td><span class="badge badge-hw">${(1 / (data.hwTime / 1e9)).toFixed(1)} M/s</span></td>
+            <td><span class="badge badge-mp">${(1 / (data.mpTime / 1e9)).toFixed(1)} M/s</span></td>
+            <td><span class="speed-indicator">${(speedup - 1).toFixed(1)}x difference</span></td>
+        </tr>
+        <tr>
+            <td><strong>Power Consumption</strong></td>
+            <td><span class="badge badge-hw">45 mW</span></td>
+            <td><span class="badge badge-mp">32 mW</span></td>
+            <td><span class="speed-indicator">13 mW less</span></td>
+        </tr>
+        <tr>
+            <td><strong>Use Case</strong></td>
+            <td>High-performance, Real-time</td>
+            <td>Flexible, Complex ops</td>
+            <td>-</td>
+        </tr>
+    `;
+
+    // Update analysis
+    document.getElementById('analysis-cycles').innerText = `Hardwired: ${data.hwCycles}, Microprogrammed: ${data.mpCycles}`;
+    document.getElementById('analysis-speedup').innerText = `${speedup}x faster (Hardwired)`;
+    document.getElementById('analysis-best').innerText = `Hardwired: Real-time systems. Microprogrammed: Complex instruction sets`;
+    document.getElementById('analysis-rec').innerText = `Use Hardwired for speed-critical applications, Microprogrammed for flexibility`;
+}
+
+function updateComparison() {
+    const data = currentData;
+    const faster = data.hwTime < data.mpTime ? 'Hardwired' : 'Microprogrammed';
+    const diff = Math.abs(data.hwTime - data.mpTime).toFixed(2);
+    
+    const html = `
+        <div class="comparison">
+            ⚡ <strong>${faster} Control is Faster</strong> by ${diff} nanoseconds
+        </div>
+    `;
+    // This is shown in the result section now
+}
+
+function generateTraces(instr, num1, num2) {
+    const hwTrace = document.getElementById('hw-trace');
+    const mpTrace = document.getElementById('mp-trace');
+
+    hwTrace.innerHTML = `
+        <div class="step-trace highlight">📍 Cycle 1 (FETCH): Load instruction 0x${(Math.random() * 256).toFixed(0)} from memory</div>
+        <div class="step-trace">📍 Cycle 2 (DECODE): Decoded as ${instr}, operands @0x${(Math.random() * 256).toFixed(0)}</div>
+        <div class="step-trace">📍 Cycle 3 (EXECUTE): ALU computed ${num1} ${instr === 'ADD' ? '+' : instr === 'SUB' ? '-' : instr === 'MUL' ? '×' : '÷'} ${num2}</div>
+        <div class="step-trace">📍 Cycle 4 (WB): Result stored in accumulator</div>
+        <div style="margin-top: 10px; padding: 10px; background: #e8f4f8; border-radius: 8px;">
+            ✓ Total: 4 cycles @ ${CLOCK_SPEED_HW} MHz = ${(4 / CLOCK_SPEED_HW * 1000).toFixed(2)} ns
+        </div>
+    `;
+
+    mpTrace.innerHTML = `
+        <div class="step-trace highlight">📍 Cycle 1 (FETCH): Load instruction 0x${(Math.random() * 256).toFixed(0)} from memory</div>
+        <div class="step-trace">📍 Cycle 2 (DECODE): Opcode = ${instr}, format parsed</div>
+        <div class="step-trace">📍 Cycle 3 (ROM LOOKUP): Fetched microcode from ROM @ addr 0x${(Math.random() * 256).toFixed(0)}</div>
+        <div class="step-trace">&nbsp;&nbsp;&nbsp;Micro-instruction sequence: LOAD R1(${num1}) → LOAD R2(${num2}) → ALU(${instr}) → STORE</div>
+        <div class="step-trace">📍 Cycle 4-5 (EXECUTE): Microcoded execution, ALU result computed</div>
+        <div class="step-trace">📍 Cycle 6-8 (ROM CYCLES): Extra cycles for ROM access & microcode interpretation</div>
+        <div style="margin-top: 10px; padding: 10px; background: #fff3e0; border-radius: 8px;">
+            ✓ Total: 8 cycles @ ${CLOCK_SPEED_MP} MHz = ${(8 / CLOCK_SPEED_MP * 1000).toFixed(2)} ns
+        </div>
+    `;
+}
+
+function clearAll() {
+    document.getElementById('num1').value = '15';
+    document.getElementById('num2').value = '8';
+    document.getElementById('result-section').innerHTML = '<p style="color: #999; font-size: 1.1em;">Run simulation to see results...</p>';
+    
+    document.getElementById('hw-pipeline').innerHTML = '';
+    document.getElementById('mp-pipeline').innerHTML = '';
+    
+    document.getElementById('hw-cycles').textContent = '-';
+    document.getElementById('hw-time').textContent = '-';
+    document.getElementById('hw-throughput').textContent = '-';
+    document.getElementById('hw-power').textContent = '-';
+    
+    document.getElementById('mp-cycles').textContent = '-';
+    document.getElementById('mp-time').textContent = '-';
+    document.getElementById('mp-throughput').textContent = '-';
+    document.getElementById('mp-power').textContent = '-';
+    
+    document.getElementById('rom-display').innerHTML = '';
+    document.getElementById('hw-trace').innerHTML = '';
+    document.getElementById('mp-trace').innerHTML = '';
+    
+    if (hwChart) hwChart.destroy();
+    if (metricsChart) metricsChart.destroy();
+    
+    const charts = document.querySelectorAll('canvas');
+    charts.forEach(canvas => {
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    });
+}
+
+// Initialize on page load
+window.addEventListener('load', () => {
+    console.log('🚀 Control Unit Analyzer loaded!');
+});
+</script>
+
+</body>
+</html>
